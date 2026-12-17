@@ -32,6 +32,7 @@ pybind11-stubgen [-h]
                  [--numpy-array-wrap-with-annotated|
                   --numpy-array-use-type-var|
                   --numpy-array-remove-parameters]
+                 [--numpy-arraylike-to-ndarray]
                  [--print-invalid-expressions-as-is]
                  [--print-value-comments]
                  [--print-safe-value-reprs REGEX]
@@ -39,6 +40,13 @@ pybind11-stubgen [-h]
                  [--stub-extension EXT]
                  MODULE_NAME [MODULE_NAMES ...]
 ```
+
+Use `--numpy-arraylike-to-ndarray` to emit `numpy.typing.NDArray[T]` for
+`Annotated[numpy.typing.ArrayLike, T]`, including annotations inside containers.
+The generated signature requires an ndarray with dtype `T` during static type
+checking. This can exclude lists and other inputs that the extension converts at
+runtime. The option is off by default and applies to annotations with a single
+dtype metadata entry.
 
 Contributing
 ------------

@@ -572,6 +572,35 @@ class FixValueReprRandomAddress(IParser):
         return result
 
 
+class FixNumpyArrayLikeToNDArray(IParser):
+    _annotated_names = {
+        QualifiedName.from_str("typing.Annotated"),
+        QualifiedName.from_str("typing_extensions.Annotated"),
+    }
+    _array_like_name = QualifiedName.from_str("numpy.typing.ArrayLike")
+    _ndarray_name = QualifiedName.from_str("numpy.typing.NDArray")
+
+    def parse_annotation_str(
+        self, annotation_str: str
+    ) -> ResolvedType | InvalidExpression | Value:
+        result = super().parse_annotation_str(annotation_str)
+        if (
+            isinstance(result, ResolvedType)
+            and result.name in self._annotated_names
+            and result.parameters is not None
+            and len(result.parameters) == 2
+        ):
+            array_like, dtype = result.parameters
+            if (
+                isinstance(array_like, ResolvedType)
+                and array_like.name == self._array_like_name
+                and array_like.parameters is None
+                and isinstance(dtype, ResolvedType)
+            ):
+                return ResolvedType(name=self._ndarray_name, parameters=[dtype])
+        return result
+
+
 class FixNumpyArrayDimAnnotation(IParser):
     __array_names: set[QualifiedName] = {
         QualifiedName.from_str("numpy.ndarray"),

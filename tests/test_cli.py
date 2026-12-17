@@ -55,6 +55,53 @@ def test_numpy_cli_flags(tmp_path, option):
             assert "numpy.ndarray[typing.Any, numpy.dtype[numpy.float64]]" in source
 
 
+@pytest.mark.parametrize("enabled", [False, True])
+def test_numpy_arraylike_to_ndarray(tmp_path, enabled):
+    location = tmp_path / "arraylike_example.py"
+    location.write_text(
+        "def consume(*args, **kwargs):\n"
+        '    """consume(column: typing.Annotated[numpy.typing.ArrayLike, numpy.int64], '
+        "book: collections.abc.Sequence[typing.Annotated[numpy.typing.ArrayLike, "
+        "numpy.float64] | None], plain: numpy.typing.ArrayLike, "
+        "shaped: typing.Annotated[numpy.typing.ArrayLike, numpy.int64, 1], "
+        "label: typing.Annotated[str, int], "
+        "metadata: typing.Annotated[numpy.typing.ArrayLike, 1], "
+        "result: numpy.typing.NDArray[numpy.float64]) -> None"
+        '"""\n'
+    )
+    options = ["--numpy-arraylike-to-ndarray"] if enabled else []
+    result = run_cli(
+        tmp_path, location.stem, "--location", str(location), "--exit-code", *options
+    )
+    assert result.returncode == 0, result.stderr
+    assert not result.stderr
+
+    source = (tmp_path / "stubs" / "arraylike_example.pyi").read_text()
+    tree = ast.parse(source)
+    function = next(node for node in tree.body if isinstance(node, ast.FunctionDef))
+    args = {arg.arg: ast.unparse(arg.annotation) for arg in function.args.args}
+
+    if enabled:
+        assert args["column"] == "numpy.typing.NDArray[numpy.int64]"
+        assert args["book"] == (
+            "collections.abc.Sequence[numpy.typing.NDArray[numpy.float64] | None]"
+        )
+        assert "import numpy.typing" in source
+    else:
+        assert args["column"] == "typing.Annotated[numpy.typing.ArrayLike, numpy.int64]"
+        assert args["book"] == (
+            "collections.abc.Sequence"
+            "[typing.Annotated[numpy.typing.ArrayLike, numpy.float64] | None]"
+        )
+    assert args["plain"] == "numpy.typing.ArrayLike"
+    assert args["shaped"] == (
+        "typing.Annotated[numpy.typing.ArrayLike, numpy.int64, 1]"
+    )
+    assert args["label"] == "typing.Annotated[str, int]"
+    assert args["metadata"] == "typing.Annotated[numpy.typing.ArrayLike, 1]"
+    assert args["result"] == "numpy.typing.NDArray[numpy.float64]"
+
+
 def test_explicit_module_location(tmp_path):
     location = tmp_path / "external_module.py"
     location.write_text("def answer() -> int:\n    return 42\n")

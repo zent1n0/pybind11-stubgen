@@ -42,6 +42,7 @@ from pybind11_stubgen.parser.mixins.fix import (
     FixNumpyArrayDimAnnotation,
     FixNumpyArrayDimTypeVar,
     FixNumpyArrayFlags,
+    FixNumpyArrayLikeToNDArray,
     FixNumpyArrayRemoveParameters,
     FixNumpyDtype,
     FixPEP585CollectionNames,
@@ -77,6 +78,7 @@ class CLIArgs(Namespace):
     numpy_array_wrap_with_annotated: bool
     numpy_array_use_type_var: bool
     numpy_array_remove_parameters: bool
+    numpy_arraylike_to_ndarray: bool
     print_invalid_expressions_as_is: bool
     print_safe_value_reprs: re.Pattern | None
     print_value_comments: bool
@@ -181,6 +183,13 @@ def arg_parser() -> ArgumentParser:
         default=False,
         action="store_true",
         help="Replace 'numpy.ndarray[...]' with 'numpy.ndarray'",
+    )
+
+    parser.add_argument(
+        "--numpy-arraylike-to-ndarray",
+        action="store_true",
+        help="Replace 'Annotated[numpy.typing.ArrayLike, T]' with "
+        "'numpy.typing.NDArray[T]' for stricter static dtype checking",
     )
 
     parser.add_argument(
@@ -289,6 +298,7 @@ def stub_parser_from_args(args: CLIArgs) -> IParser:
         FixMissing__all__Attribute,
         FixMissingNoneHashFieldAnnotation,
         FixMissingImports,
+        *([FixNumpyArrayLikeToNDArray] if args.numpy_arraylike_to_ndarray else []),
         FilterTypingModuleAttributes,
         FixPEP585CollectionNames,
         FixTypingTypeNames,
